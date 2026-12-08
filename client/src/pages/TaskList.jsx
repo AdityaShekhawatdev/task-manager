@@ -42,13 +42,15 @@ const TaskList = () => {
     loadTasks();
   };
 
+  const taskItems= Array.isArray(tasks) ? tasks : []
+
   return (
     <div>
       <Button type="primary" onClick={handleCreate}>
         Create Task
       </Button>
       <Row gutter={[16, 16]} style={{ marginTop: 20 }}>
-        {tasks.map((task) => (
+        {taskItems.map((task) => (
           <Col key={task._id} span={8}>
             <TaskCard task={task} onDelete={handleDelete} onEdit={handleEdit} />
           </Col>

@@ -51,6 +51,6 @@ exports.deleteTask = async (req, res) => {
     await Task.findByIdAndRemove(req.params.id);
     res.json({ msg: 'Task removed' });
   } catch (error) {
-    res.status(500).send('Server error');
+    res.status(500).send('Server error',error);
   }
 };
