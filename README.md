@@ -1,77 +1,75 @@
 # Task Manager Docker
 
-A simple task management system built using the MERN stack (MongoDB, Express, React, Node.js) and Docker. This project allows you to manage tasks with CRUD operations and prioritize tasks.
+A simple task management system built using the MERN stack (MongoDB, Express, React, Node.js), being progressively set up with full DevOps practices without modifying the original application source code.
 
 ## Features
 
-- **Create, Read, Update, and Delete (CRUD) tasks**: Manage your tasks easily with a user-friendly interface.
-- **Priority levels**: Assign priority levels to tasks.
-- **Dockerized**: The entire application is containerized using Docker for easy deployment and management.
+- **Create, Read, Update, and Delete (CRUD) tasks:** Manage your tasks easily with a user-friendly interface.
+- **Priority levels:** Assign priority levels to tasks.
+- **Step-by-step DevOps workflow:** Containerized first, with CI/CD and further DevOps stages added as each milestone is completed.
 
-## Project Structure
+---
 
-- **client/**: Contains the React frontend application.
-- **app/**: Contains the Node.js backend application.
-- **docker-compose.yml**: Docker Compose configuration file to build and run the client and server containers.
+## App Architecture & Tech Stack
 
-## Prerequisites
+### Tech Stack
 
-- Docker
-- Docker Compose
+- **Frontend:** React (`client/`)
+- **Backend:** Node.js, Express (`app/`)
+- **Database:** MongoDB
+- **Reverse Proxy / Web Server:** Nginx
+- **Containerization:** Docker & Docker Compose
 
-## Getting Started
+### Architecture Flow
 
-### 1. Clone the Repository
+```text
+Browser (http://localhost:8080)
+   │
+   ├── Static UI & /api/* requests ──▶ Nginx (Frontend Container)
+   │                                         │
+   │                                         ▼ (app_net bridge network)
+   │                                  Backend API (:5000)
+   │                                         │
+   │                                         ▼ (MONGO_URI + authSource=admin)
+   │                                  MongoDB (:27017, mongo_data volume)
+```
 
-> git clone https://github.com/Frnn4268/task-manager-docker.git
+---
 
-> cd task-manager-docker
+## DevOps Implementation (Step-by-Step)
 
-### 2. Set Up Environment Variables
-Create a `.env `file in the server directory with the following content:
+### 1. Dockerization & Containerization *(Completed)*
 
-    MONGODB_URI=mongodb://mongo:27017/taskmanager
-    PORT=5000
+The application was containerized using Docker and Docker Compose while keeping the original application source code unchanged:
 
-Replace MONGODB_URI with your MongoDB connection string if you're not using Docker for MongoDB.
+- **Multi-Stage Frontend Build & Nginx (`taskflow-frontend`):** Built into production static files and served via Nginx on port `8080`, with reverse proxy routing to forward `/api/` requests (and handle `/undefined/api/` paths) to `http://backend:5000`.
+- **Backend Service (`taskflow-backend`):** Runs the Node.js/Express server on port `5000` inside the custom `app_net` bridge network, connected to MongoDB using `MONGO_URI` with authentication (`authSource=admin`).
+- **MongoDB Persistence & Healthcheck (`mongo`):** Configured with root credentials, a named Docker volume (`mongo_data`), and a healthcheck (`service_healthy`) so the backend waits until MongoDB is ready.
+- **Dependency Compatibility Fix (`mongoose@7.6.3`):** Because the backend code uses `Task.findByIdAndRemove()` (removed in Mongoose `8.x`), `mongoose@7.6.3` is installed during the backend image build in `Dockerfile` without modifying source files.
 
-### 3. Build and Run the Application
-Use Docker Compose to build and run the client and server containers:
+#### Run Containerized Setup
 
-> docker-compose up --build
+```bash
+docker compose up -d --build
+```
 
-This command will build the Docker images for both the client and server, and start the containers.
+Check running services and logs:
 
-### 4. Acces the Application:
-- Client (React frontend): Open your browser and navigate to http://localhost:3000.
+```bash
+docker compose ps
+docker compose logs -f backend
+```
 
-- Server (API): The server API will be accessible at http://localhost:5000.
+Stop containers:
 
-## Project Configuration
+```bash
+docker compose down
+```
 
-1. Client Configuration: The React frontend is configured to run on port 3000.
-2. Server Configuration: The Node.js backend is configured to run on port 5000 and connect to MongoDB.
-
-## Development
-
-To make changes to the project:
-
-1. Client: Make changes in the client directory and rebuild the client Docker image.
-2. Server: Make changes in the server directory and rebuild the server Docker image.
+---
 
 ## Troubleshooting
 
-- If you encounter issues with Docker Compose, ensure that Docker and Docker Compose are installed correctly.
-- For connection issues, verify that MongoDB is accessible at the specified URI.
-
-### Explanation
-
-- **Project Overview**: Brief description of the project's purpose and features.
-- **Project Structure**: Describes the directory structure and key files.
-- **Prerequisites**: Lists the software required to run the project.
-- **Getting Started**: Instructions to clone the repo, set up environment variables, and run the application.
-- **Project Configuration**: Details on how the client and server are configured.
-- **Development**: Guidelines for making changes to the project.
-- **Troubleshooting**: Common issues and their resolutions.
-
-Feel free to adjust any details to better fit your project's specifics or requirements.
+- **Delete returns `500 Internal Server Error`:** Verify `mongoose@7.6.3` is installed inside the backend container so `findByIdAndRemove` works.
+- **API calls fail (`405` or `502`):** Check Nginx `/api/` proxy rules and confirm `backend` is running on `app_net`.
+- **MongoDB connection issues:** Verify `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD`, `?authSource=admin` in `MONGO_URI`, and `mongo` container health status.
