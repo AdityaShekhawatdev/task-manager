@@ -1,0 +1,34 @@
+name: Build and Push Images to Docker Hub
+on:
+    push:
+        branches:
+            - main
+jobs:
+    build-and-push:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v4
+
+            - name: Login to Docker Hub
+              uses: docker/login-action@v3
+              with:
+                username: ${{ secrets.DOCKERHUB_USERNAME }}
+                password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+            - name: Build and push backend image
+              run: |
+                docker build \
+                -t ${{ secrets.DOCKERHUB_USERNAME }}/taskflow-backend:latest \
+                -t ${{ secrets.DOCKERHUB_USERNAME }}/taskflow-backend:${{ github.sha }} \
+                ./app
+                 docker push ${{ secrets.DOCKERHUB_USERNAME }}/taskflow-backend --all-tags
+
+            - name: Build and push frontend image
+              run: |
+                docker build \
+                -t ${{ secrets.DOCKERHUB_USERNAME }}/taskflow-frontend:latest \
+                -t ${{ secrets.DOCKERHUB_USERNAME }}/taskflow-frontend:${{ github.sha }} \
+                ./client
+                docker push ${{ secrets.DOCKERHUB_USERNAME }}/taskflow-frontend --all-tags    
