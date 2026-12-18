@@ -38,7 +38,7 @@ Browser (http://localhost:8080)
 
 ## DevOps Implementation (Step-by-Step)
 
-### 1. Dockerization & Containerization *(Completed)*
+### 1. Dockerization & Containerization 
 
 The application was containerized using Docker and Docker Compose while keeping the original application source code unchanged:
 
@@ -65,6 +65,15 @@ Stop containers:
 ```bash
 docker compose down
 ```
+
+---
+
+### 2. Continuous Integration (CI) 
+
+Automated image building and registry publishing configured with **GitHub Actions** (`.github/workflows/ci.yml`) on pushes to `master`:
+
+- **Checkout & Registry Auth:** Checks out the repository and authenticates to Docker Hub using `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets.
+- **Dual Tagging for Rollback Safety:** Builds `./app` and `./client` images and pushes both `:latest` and `:${{ github.sha }}` tags to Docker Hub (`taskflow-backend` and `taskflow-frontend`).
 
 ---
 
